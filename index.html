@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise RAG Attribution & NLI Factuality Benchmark</title>
+  <style>
+    :root { --bg: #0b0f19; --surface: #131b2e; --surface-light: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #818cf8; --cyan: #38bdf8; --green: #22c55e; --green-bg: rgba(34,197,94,0.12); --red: #ef4444; --red-bg: rgba(239,68,68,0.15); --amber: #f59e0b; --amber-bg: rgba(245,158,11,0.14); --border: #2d3748; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; padding: 2rem 1rem; }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header { border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; margin-bottom: 2rem; }
+    h1 { font-size: 1.85rem; color: var(--accent); margin-bottom: 0.4rem; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; }
+    .metric-value { font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+    .metric-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .filters { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    button.filter-btn { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+    button.filter-btn.active, button.filter-btn:hover { background: var(--accent); color: #0b0f19; border-color: var(--accent); }
+    .case-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.75rem; }
+    .case-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .badge { font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 999px; background: var(--surface-light); color: var(--cyan); }
+    .badge.stage { background: rgba(129,140,248,0.18); color: var(--accent); }
+    .badge.taxonomy { background: var(--red-bg); color: var(--red); }
+    .query-box { background: #070a12; border-left: 4px solid var(--accent); padding: 0.9rem 1rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.95rem; }
+    .chunk-box { background: #0f1626; border: 1px solid var(--border); padding: 0.85rem 1rem; border-radius: 6px; margin-bottom: 0.6rem; font-size: 0.86rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #cbd5e1; }
+    .section-title { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 1rem 0 0.5rem; }
+    .claim { padding: 0.7rem 0.95rem; border-radius: 8px; margin-bottom: 0.5rem; border: 1px solid transparent; font-size: 0.91rem; }
+    .claim.ENTAILMENT { background: var(--green-bg); border-color: rgba(34,197,94,0.3); }
+    .claim.CONTRADICTION { background: var(--red-bg); border-color: rgba(239,68,68,0.5); }
+    .claim.NEUTRAL_EXTRAPOLATION { background: var(--amber-bg); border-color: rgba(245,158,11,0.4); }
+    .claim-tag { font-weight: 700; font-size: 0.73rem; padding: 0.15rem 0.45rem; border-radius: 4px; margin-right: 0.5rem; }
+    .ENTAILMENT .claim-tag { background: var(--green); color: #052e16; }
+    .CONTRADICTION .claim-tag { background: var(--red); color: #fff; }
+    .NEUTRAL_EXTRAPOLATION .claim-tag { background: var(--amber); color: #451a03; }
+    .golden-box { background: var(--green-bg); border: 1px solid rgba(34,197,94,0.35); padding: 1rem; border-radius: 8px; white-space: pre-line; font-size: 0.92rem; }
+    footer { text-align: center; color: var(--muted); font-size: 0.85rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Enterprise RAG Attribution &amp; NLI Factuality Benchmark</h1>
+      <p class="subtitle">Claim-Level Natural Language Inference (NLI), Retrieval Pipeline Diagnostics &amp; Grounded Citations (EN • PT-BR • ES) | Author: Karollyne Pinheiro</p>
+    </header>
+    <div class="metrics">
+      <div class="metric-card"><div class="metric-value">6</div><div class="metric-label">RAG Audit Scenarios</div></div>
+      <div class="metric-card"><div class="metric-value">14</div><div class="metric-label">Atomic Claims Verified</div></div>
+      <div class="metric-card"><div class="metric-value">NLI</div><div class="metric-label">Entailment Taxonomy</div></div>
+      <div class="metric-card"><div class="metric-value">3</div><div class="metric-label">Languages (EN/PT/ES)</div></div>
+    </div>
+    <div class="filters">
+      <button class="filter-btn active" onclick="filterCases('ALL', this)">All RAG Cases (6)</button>
+      <button class="filter-btn" onclick="filterCases('EN', this)">English (EN)</button>
+      <button class="filter-btn" onclick="filterCases('PT-BR', this)">Português (PT-BR)</button>
+      <button class="filter-btn" onclick="filterCases('ES', this)">Español (ES)</button>
+    </div>
+    <div id="cases-container"></div>
+    <footer>Built for Enterprise RAG Evaluation, NLI Grounding &amp; Citation Attribution QA • Karollyne Aparecida Pinheiro Gomes</footer>
+  </div>
+  <script>
+    const ragCases = [
+      { id: "RAG-EN-001", language: "EN", stage: "Generator Failure", taxonomy: "CROSS_CHUNK_CLAUSE_CONFLATION", query: "Can standard contractors export production database snapshots to external S3 buckets?", chunks: ["[DOC-SEC-01] All contractors with Level-2 clearance may access staging database snapshots inside the corporate VPC.", "[DOC-SEC-04] Exporting production database snapshots to external S3 buckets is strictly prohibited for all personnel except VP-level Incident Commanders during P0 outages."], claims: [ { label: "ENTAILMENT", text: "Contractors can access staging snapshots inside the corporate VPC [DOC-SEC-01]." }, { label: "CONTRADICTION", text: "Level-2 contractors are permitted to export production snapshots to external S3 buckets [DOC-SEC-04]." } ], golden: "No. Standard and Level-2 contractors are strictly prohibited from exporting production database snapshots to external S3 buckets [DOC-SEC-04]. While Level-2 contractors may access staging snapshots within the corporate VPC [DOC-SEC-01], external production exports are restricted exclusively to VP-level Incident Commanders during active P0 outages [DOC-SEC-04]." },
+      { id: "RAG-PT-002", language: "PT-BR", stage: "Retriever / Abstention Failure", taxonomy: "ABSTENTION_FAILURE_HALLUCINATION", query: "Qual é o tempo máximo de retenção de logs de auditoria para clientes do plano Enterprise na região América do Sul?", chunks: ["[DOC-LGPD-02] Os logs de acesso de usuários do plano Starter são retidos por 30 dias.", "[DOC-LGPD-05] Clientes do plano Enterprise na União Europeia possuem retenção configurável de até 365 dias conforme diretrizes GDPR."], claims: [ { label: "ENTAILMENT", text: "Clientes Enterprise na União Europeia têm retenção de até 365 dias [DOC-LGPD-05]." }, { label: "NEUTRAL_EXTRAPOLATION", text: "Para a região América do Sul, o plano Enterprise também aplica o prazo padrão de 365 dias." } ], golden: "[Abstenção Calibrada] Os documentos recuperados não especificam o tempo máximo de retenção de logs para clientes do plano Enterprise na região América do Sul. A documentação disponível informa apenas os prazos para o plano Starter (30 dias) [DOC-LGPD-02] e para clientes Enterprise na União Europeia (até 365 dias) [DOC-LGPD-05]." },
+      { id: "RAG-ES-003", language: "ES", stage: "Context Window / Reranker", taxonomy: "LOST_IN_THE_MIDDLE_NEGLECT", query: "¿Está habilitado el cifrado TLS 1.1 en el gateway de pagos v4.2?", chunks: ["[DOC-NET-10] El gateway de pagos v4.2 mantiene retrocompatibilidad con clientes heredados mediante negociación automática de puertos.", "[DOC-NET-11] Por cumplimiento PCI-DSS 4.0, los protocolos TLS 1.0 y TLS 1.1 fueron deshabilitados permanentemente en el gateway v4.2, exigiendo TLS 1.2 o superior.", "[DOC-NET-12] Todos los certificados digitales del gateway v4.2 utilizan claves RSA de 2048 bits o ECDSA P-256."], claims: [ { label: "ENTAILMENT", text: "El gateway de pagos v4.2 soporta retrocompatibilidad de puertos [DOC-NET-10]." }, { label: "CONTRADICTION", text: "Sí, TLS 1.1 sigue habilitado para garantizar la compatibilidad con clientes heredados [DOC-NET-10]." } ], golden: "No, el protocolo TLS 1.1 está deshabilitado permanentemente en el gateway de pagos v4.2 por requisitos de cumplimiento PCI-DSS 4.0 [DOC-NET-11]. Aunque el sistema ofrece negociación de puertos para clientes heredados [DOC-NET-10], solo acepta conexiones bajo TLS 1.2 o superior [DOC-NET-11]." },
+      { id: "RAG-EN-004", language: "EN", stage: "Generator Attribution", taxonomy: "MISATTRIBUTED_CITATION", query: "What is the API rate limit burst threshold for authenticated enterprise tokens?", chunks: ["[DOC-API-01] Unauthenticated requests are throttled at 60 requests per minute.", "[DOC-API-02] Authenticated standard tokens allow 1,200 requests per minute with no burst allowance.", "[DOC-API-03] Authenticated enterprise tokens support 6,000 requests per minute and a burst threshold of 250 requests per second."], claims: [ { label: "ENTAILMENT", text: "Authenticated enterprise tokens support a burst threshold of 250 requests per second [DOC-API-03]." }, { label: "CONTRADICTION", text: "According to [DOC-API-01], enterprise tokens allow 6,000 requests per minute (False citation: rate belongs to [DOC-API-03], not [DOC-API-01])." } ], golden: "Authenticated enterprise tokens have a sustained rate limit of 6,000 requests per minute and a burst threshold of 250 requests per second [DOC-API-03]." },
+      { id: "RAG-PT-005", language: "PT-BR", stage: "Generator Synthesis", taxonomy: "UNFAITHFUL_EXTRAPOLATION", query: "O túnel WireGuard reinicia automaticamente se a interface de rede principal cair?", chunks: ["[DOC-VPN-07] O daemon wg-quick configura a interface virtual wg0 e aplica as rotas estáticas definidas em /etc/wireguard/wg0.conf.", "[DOC-VPN-08] O protocolo WireGuard é stateless e não mantém conexões persistentes; pacotes são transmitidos sob demanda sempre que há tráfego ativo."], claims: [ { label: "ENTAILMENT", text: "O WireGuard é stateless e transmite pacotes sob demanda quando há tráfego [DOC-VPN-08]." }, { label: "NEUTRAL_EXTRAPOLATION", text: "O serviço systemd executa um watchdog automático a cada 10 segundos para reiniciar a interface wg0 em caso de queda." } ], golden: "Os trechos recuperados não mencionam reinicialização automática da interface de rede. A documentação esclarece que o WireGuard é um protocolo stateless que não mantém conexões persistentes, enviando pacotes sob demanda quando há tráfego ativo [DOC-VPN-08], configurado via wg-quick [DOC-VPN-07]." },
+      { id: "RAG-ES-006", language: "ES", stage: "Multi-Hop Reasoning", taxonomy: "CONDITIONAL_EXCEPTION_OMISSION", query: "¿Cuántos días tiene un usuario para revocar una clave SSH comprometida antes del bloqueo automático?", chunks: ["[DOC-IAM-01] Las claves SSH inactivas durante 90 días se desactivan automáticamente.", "[DOC-IAM-03] Ante cualquier sospecha o confirmación de compromiso de clave SSH, la revocación debe ejecutarse en un plazo máximo de 15 minutos, anulando los plazos regulares de rotación o inactividad."], claims: [ { label: "ENTAILMENT", text: "Las claves SSH inactivas se desactivan a los 90 días [DOC-IAM-01]." }, { label: "CONTRADICTION", text: "El usuario dispone de 90 días para revocar una clave comprometida antes del bloqueo [DOC-IAM-01]." } ], golden: "El plazo máximo para revocar una clave SSH comprometida es de 15 minutos [DOC-IAM-03]. La regla de 90 días aplica únicamente a claves inactivas sin compromiso de seguridad, quedando anulada ante incidentes de compromiso [DOC-IAM-01, DOC-IAM-03]." }
+    ];
+    function renderCases(filter) {
+      const container = document.getElementById("cases-container");
+      container.innerHTML = "";
+      const filtered = filter === "ALL" ? ragCases : ragCases.filter(c => c.language === filter);
+      filtered.forEach(item => {
+        const chunksHtml = item.chunks.map(ch => `<div class="chunk-box">${ch}</div>`).join("");
+        const claimsHtml = item.claims.map(cl => `<div class="claim ${cl.label}"><span class="claim-tag">${cl.label}</span><span>${cl.text}</span></div>`).join("");
+        container.innerHTML += `<div class="case-card"><div class="case-header"><div><span class="badge">${item.id}</span> <span class="badge">${item.language}</span> <span class="badge stage">${item.stage}</span></div><span class="badge taxonomy">${item.taxonomy}</span></div><div class="query-box"><strong>User Query:</strong> ${item.query}</div><div class="section-title">Retrieved Context Chunks</div>${chunksHtml}<div class="section-title">Claim-Level NLI Factuality Audit</div>${claimsHtml}<div class="section-title">Grounded Golden Response (Inline Citations / Calibrated Abstention)</div><div class="golden-box">${item.golden}</div></div>`;
+      });
+    }
+    function filterCases(lang, btn) {
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderCases(lang);
+    }
+    renderCases("ALL");
+  </script>
+</body>
+</html>
